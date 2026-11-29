@@ -245,6 +245,49 @@
       if (state?.part1?.length && !submitting && !localStorage.getItem(DONE_KEY)) { e.preventDefault(); e.returnValue = ""; }
     });
 
+    // ---------- leaving the exam: warning, and automatic submission on the 3rd time ----------
+    // "Leaving" = the exam page stops being on screen (switching app/tab, home button, closing or refreshing the page).
+    // Counted on this device (kept with the answers, so reopening the page doesn't reset it).
+    const MAX_LEAVES = 3;
+    const examActive = () => state?.part1?.length && !submitting && !localStorage.getItem(DONE_KEY) && !$("examForm").classList.contains("hidden");
+    let away = false;
+    function noteLeave() {
+      if (away || !examActive() || state.forced) return;
+      away = true; // one leave = one count (hiding + closing fire together)
+      state.leaves = (state.leaves || 0) + 1;
+      state.leaveSeen = false;
+      if (state.leaves >= MAX_LEAVES) { state.forced = true; save(); forceSubmit(); return; } // try right away; retried on return/reopen
+      save();
+    }
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") noteLeave(); else { away = false; afterReturn(); }
+    });
+    window.addEventListener("pageshow", () => { away = false; });
+    window.addEventListener("pagehide", noteLeave); // closing / refreshing (visibilitychange usually fires first; the count is once per leave)
+    let lastLeaveCount = -1;
+    function afterReturn() {
+      if (!state?.part1?.length || submitting || localStorage.getItem(DONE_KEY)) return;
+      if (state.forced) { forceSubmit(); return; }
+      if (!state.leaves || state.leaveSeen || lastLeaveCount === state.leaves) return;
+      lastLeaveCount = state.leaves;
+      const left = MAX_LEAVES - state.leaves;
+      $("leaveModal")?.remove();
+      document.body.insertAdjacentHTML("beforeend", `<div class="modal" id="leaveModal" role="alertdialog" aria-modal="true" aria-labelledby="leaveTitle">
+        <div class="box" style="max-width:400px;text-align:center"><h3 id="leaveTitle" style="margin:0 0 6px;color:var(--crimson)">${icon("lock", 20)} Warning ${state.leaves} of ${MAX_LEAVES - 1}</h3>
+        <p style="margin:0 0 10px"><b>Leaving or closing this website before you submit is not allowed.</b></p>
+        <p style="margin:0 0 14px">Stay on this page until you press <b>Submit Exam</b>. If you leave ${left === 1 ? "<b>one more time</b>" : `<b>${left} more times</b>`},
+          your exam will be <b>submitted automatically</b> with the answers you have so far.</p>
+        <button type="button" class="block" id="leaveOk" style="margin-top:0">I understand</button></div></div>`);
+      $("leaveOk").onclick = () => { state.leaveSeen = true; save(); $("leaveModal").remove(); };
+    }
+    function forceSubmit() {
+      $("leaveModal")?.remove();
+      $("examForm").querySelectorAll("input[type=radio]").forEach(r => r.disabled = true); // no more changes
+      $("msg").innerHTML = `<div class="alert error"><b>You left the exam ${MAX_LEAVES} times.</b> Your exam is being submitted automatically with the answers you gave.</div>`;
+      window.scrollTo(0, 0);
+      submit(true);
+    }
+
     let timeUpShown = false;
     function tick() {
       const left = state.startedAt + EXAM.timeLimitMinutes * 60000 - Date.now();
@@ -295,6 +338,7 @@
         if (err.code === "already_done" && err.afterRetry) { finish(null); return; }
         submitting = false;
         $("submitBtn").disabled = false; $("submitBtn").innerHTML = `${icon("send")} Submit Exam`;
+        if (state.forced) $("submitBtn").onclick = (ev) => { ev.preventDefault(); submit(true); }; // forced: retry without the confirm
         let msg = "Could not submit — " + esc(errorText(err)) + " Press Submit again. Your answers are still saved on this device.";
         if (err.code === "already_done") msg = `An exam has already been submitted for "${esc(state.person.fullName)}". Please see the proctor.`;
         if (err.code === "not_registered") msg = `"${esc(state.person.fullName)}" is not registered, so this exam cannot be accepted. Please see the proctor.`;
@@ -339,7 +383,7 @@
     const finished = localStorage.getItem(DONE_KEY);
     try { state = JSON.parse(localStorage.getItem(STATE_KEY) || "null"); } catch { state = null; }
     if (finished) showDone(finished);
-    else if (state?.part1?.length) startExam();
+    else if (state?.part1?.length) { startExam(); afterReturn(); } // reopened mid-exam: show the warning / finish the forced submit
     else initStart();
   </script>
 </body>
