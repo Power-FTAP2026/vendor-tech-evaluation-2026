@@ -29,6 +29,7 @@ export const MAINTENANCE = { until: "", backBy: "" }; // off. To show it again: 
 // Everyone after the listed days counts as today. After each evaluation day, add that day's final count here.
 export const REG_DAY_COUNTS = [
   ["2026-11-27", 38], // Mindanao Day 1
+  ["2026-11-28", 25], // Mindanao Day 2
 ];
 export const LINKS = {
   sheet: "https://docs.google.com/spreadsheets/d/1EZZeUC1hAoFhFl8BjAgx6lt3n1vE-Ujz34KnoPbahp4/edit",
