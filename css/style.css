@@ -382,7 +382,16 @@ body.tv #peopleWrap th { position: sticky; top: 0; z-index: 1; }
 @media (max-width: 560px) {
   .examBar-row #timer { order: 2; }
   .examBar-row #parts { order: 3; width: 100%; font-size: .76rem; margin-top: -2px; }
+  .examBar-row #parts:has(+ .lang-toggle:not(.hidden)) { width: auto; flex: 1 1 auto; } /* parts + language switch share the 2nd line */
+  .examBar-row .lang-toggle { order: 4; }
 }
+/* English / Filipino switch on the exam */
+.lang-toggle { display: inline-flex; padding: 2px; gap: 2px; border-radius: var(--r-pill); background: var(--surface-2); border: 1px solid var(--line); }
+.lang-toggle.hidden { display: none; }
+.lang-toggle button { min-height: 30px; padding: 3px 13px; font-size: .8rem; font-weight: 600; border: 0; box-shadow: none;
+  border-radius: var(--r-pill); background: transparent; color: var(--muted); }
+.lang-toggle button:hover { background: #fff; color: var(--crimson); }
+.lang-toggle button[aria-pressed="true"] { background: var(--crimson); color: #fff; }
 .examBar .timer { display: inline-flex; align-items: center; gap: 6px; font-family: var(--head); font-size: 1.15rem; font-variant-numeric: tabular-nums;
   padding: 3px 12px; border-radius: var(--r-pill); background: var(--surface-2); border: 1px solid var(--line); }
 .examBar .timer.low { color: var(--err); background: var(--err-50); border-color: #f3caca; animation: blink 1.2s infinite; }

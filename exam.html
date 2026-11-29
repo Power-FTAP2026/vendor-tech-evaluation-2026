@@ -19,6 +19,10 @@
     <div class="examBar-row">
       <span id="progress">0 / 60 answered</span>
       <span id="parts" class="muted"></span>
+      <div id="langToggle" class="lang-toggle hidden" role="group" aria-label="Language / Wika">
+        <button type="button" data-lang="en" aria-pressed="true">English</button>
+        <button type="button" data-lang="fil" aria-pressed="false">Filipino</button>
+      </div>
       <span id="timer" class="timer"></span>
     </div>
     <div class="progress" role="progressbar" aria-label="Answered" aria-valuemin="0" aria-valuemax="100">
@@ -61,10 +65,10 @@
 
     <!-- Exam -->
     <form id="examForm" class="hidden">
-      <div class="card"><p id="who"></p><h3 class="part-title">Part 1 · Technical &amp; Process</h3><div id="part1"></div></div>
-      <div class="card"><h3 class="part-title">Part 2 · Legal &amp; Compliance</h3><div id="part2"></div></div>
+      <div class="card"><p id="who"></p><h3 class="part-title" id="part1Title">Part 1 · Technical &amp; Process</h3><div id="part1"></div></div>
+      <div class="card"><h3 class="part-title" id="part2Title">Part 2 · Legal &amp; Compliance</h3><div id="part2"></div></div>
       <button class="block" type="submit" id="submitBtn"><i data-icon="send"></i> Submit Exam</button>
-      <p class="muted" style="text-align:center;margin-top:10px">Your answers are saved on this device while you work.</p>
+      <p class="muted" style="text-align:center;margin-top:10px" id="savedNote">Your answers are saved on this device while you work.</p>
     </form>
 
     <!-- Done -->
@@ -97,6 +101,10 @@
     let state = null, timerHandle = null, submitting = false;
     const total = () => state.part1.length + state.part2.length;
     const save = () => localStorage.setItem(STATE_KEY, JSON.stringify(state));
+    // ---------- English / Filipino (the backend sends item.fil = { q, choices } when a translation exists) ----------
+    const fil = () => state?.lang === "fil";
+    const L = (en, tl) => fil() ? tl : en;
+    const hasFilipino = () => [...(state?.part1 || []), ...(state?.part2 || [])].some(q => q.fil);
     const shuffle = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 
@@ -200,9 +208,10 @@
     const cleanChoice = (c) => String(c).replace(/^[A-D][.)]\s+/, ""); // some choices already start with "A. "
     function qHtml(displayNo, item) {
       const name = "q" + item.no, picked = state.answers[item.no];
-      return `<div class="q"><div class="cat">${esc(item.category || "")}</div>
-        <div class="text"><span class="num">${displayNo}</span><span>${esc(item.q)}</span></div>
-        ${item.choices.map((c, i) => `
+      const t = fil() && item.fil ? item.fil : item; // same letters A–D in both languages, so answers never change
+      return `<div class="q" data-no="${item.no}"><div class="cat">${esc(item.category || "")}</div>
+        <div class="text"><span class="num">${displayNo}</span><span>${esc(t.q)}</span></div>
+        ${t.choices.map((c, i) => `
           <label class="choice"><input type="radio" name="${name}" value="${LETTERS[i]}" data-no="${item.no}" ${picked === LETTERS[i] ? "checked" : ""}/>
           <span><b>${LETTERS[i]}</b><span>${esc(cleanChoice(c))}</span></span></label>`).join("")}</div>`;
     }
@@ -212,13 +221,40 @@
       $("examForm").classList.add("protected"); protectPage();
       $("who").innerHTML = `${icon("user", 16)} ${esc(state.person.fullName)} · ${esc(state.person.company)}`;
       setStep(2);
-      $("part1").innerHTML = state.part1.map((q, i) => qHtml(i + 1, q)).join("");
-      $("part2").innerHTML = state.part2.map((q, i) => qHtml(state.part1.length + i + 1, q)).join("");
+      if (!hasFilipino()) state.lang = "en";
+      $("langToggle").classList.toggle("hidden", !hasFilipino());
+      renderQuestions();
       $("examForm").classList.remove("hidden");
       $("bar").classList.remove("hidden");
       updateProgress();
       if (EXAM.timeLimitMinutes) { tick(); timerHandle = setInterval(tick, 1000); }
     }
+
+    function renderQuestions() {
+      $("part1").innerHTML = state.part1.map((q, i) => qHtml(i + 1, q)).join("");
+      $("part2").innerHTML = state.part2.map((q, i) => qHtml(state.part1.length + i + 1, q)).join("");
+      document.documentElement.lang = fil() ? "fil" : "en";
+      $("langToggle").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lang === (state.lang || "en"))));
+      $("part1Title").textContent = L("Part 1 · Technical & Process", "Bahagi 1 · Technical at Process");
+      $("part2Title").textContent = L("Part 2 · Legal & Compliance", "Bahagi 2 · Legal at Compliance");
+      $("savedNote").textContent = L("Your answers are saved on this device while you work.", "Naka-save ang mga sagot mo sa device na ito habang nagsasagot ka.");
+      if (!submitting) $("submitBtn").innerHTML = `${icon("send")} ${L("Submit Exam", "Isumite ang Exam")}`;
+      updateProgress();
+    }
+    // Switch language any time; keeps the question you're reading in the same place on screen.
+    $("langToggle").addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-lang]");
+      if (!b || !state || b.dataset.lang === (state.lang || "en")) return;
+      const barH = $("bar").getBoundingClientRect().bottom;
+      const readLine = barH + (window.innerHeight - barH) / 3; // the question being read = the one at this height
+      const qs = [...document.querySelectorAll("#examForm .q")];
+      const anchor = qs.find(q => q.getBoundingClientRect().bottom > readLine) || qs.find(q => q.getBoundingClientRect().bottom > barH);
+      const before = anchor?.getBoundingClientRect().top;
+      state.lang = b.dataset.lang; save();
+      renderQuestions();
+      const again = anchor && document.querySelector(`#examForm .q[data-no="${anchor.dataset.no}"]`);
+      if (again) window.scrollBy(0, again.getBoundingClientRect().top - before);
+    });
 
     $("examForm").addEventListener("change", (e) => {
       if (e.target.type !== "radio") return;
@@ -234,8 +270,8 @@
       const done = Object.keys(state.answers).length;
       const inPart = (list) => list.filter(q => state.answers[q.no]).length;
       const pct = total() ? Math.round(done / total() * 100) : 0;
-      $("progress").textContent = `${done} / ${total()} answered`;
-      $("parts").textContent = `Part 1: ${inPart(state.part1)}/${state.part1.length} · Part 2: ${inPart(state.part2)}/${state.part2.length}`;
+      $("progress").textContent = `${done} / ${total()} ${L("answered", "nasagutan")}`;
+      $("parts").textContent = `${L("Part", "Bahagi")} 1: ${inPart(state.part1)}/${state.part1.length} · ${L("Part", "Bahagi")} 2: ${inPart(state.part2)}/${state.part2.length}`;
       $("progressFill").style.width = pct + "%";
       $("progressFill").parentElement.setAttribute("aria-valuenow", pct);
     }
@@ -273,17 +309,21 @@
       const left = MAX_LEAVES - state.leaves;
       $("leaveModal")?.remove();
       document.body.insertAdjacentHTML("beforeend", `<div class="modal" id="leaveModal" role="alertdialog" aria-modal="true" aria-labelledby="leaveTitle">
-        <div class="box" style="max-width:400px;text-align:center"><h3 id="leaveTitle" style="margin:0 0 6px;color:var(--crimson)">${icon("lock", 20)} Warning ${state.leaves} of ${MAX_LEAVES - 1}</h3>
-        <p style="margin:0 0 10px"><b>Leaving or closing this website before you submit is not allowed.</b></p>
+        <div class="box" style="max-width:400px;text-align:center"><h3 id="leaveTitle" style="margin:0 0 6px;color:var(--crimson)">${icon("lock", 20)} ${L("Warning", "Babala")} ${state.leaves} ${L("of", "sa")} ${MAX_LEAVES - 1}</h3>
+        ${fil() ? `<p style="margin:0 0 10px"><b>Hindi pinapayagang umalis o isara ang website na ito bago ka magsumite.</b></p>
+        <p style="margin:0 0 14px">Manatili sa page na ito hanggang pindutin mo ang <b>Isumite ang Exam</b>. Kapag umalis ka ${left === 1 ? "<b>nang isa pang beses</b>" : `<b>nang ${left} pang beses</b>`},
+          <b>awtomatikong maisusumite</b> ang exam mo kasama ang mga sagot mo sa ngayon.</p>`
+        : `<p style="margin:0 0 10px"><b>Leaving or closing this website before you submit is not allowed.</b></p>
         <p style="margin:0 0 14px">Stay on this page until you press <b>Submit Exam</b>. If you leave ${left === 1 ? "<b>one more time</b>" : `<b>${left} more times</b>`},
-          your exam will be <b>submitted automatically</b> with the answers you have so far.</p>
-        <button type="button" class="block" id="leaveOk" style="margin-top:0">I understand</button></div></div>`);
+          your exam will be <b>submitted automatically</b> with the answers you have so far.</p>`}
+        <button type="button" class="block" id="leaveOk" style="margin-top:0">${L("I understand", "Naiintindihan ko")}</button></div></div>`);
       $("leaveOk").onclick = () => { state.leaveSeen = true; save(); $("leaveModal").remove(); };
     }
     function forceSubmit() {
       $("leaveModal")?.remove();
       $("examForm").querySelectorAll("input[type=radio]").forEach(r => r.disabled = true); // no more changes
-      $("msg").innerHTML = `<div class="alert error"><b>You left the exam ${MAX_LEAVES} times.</b> Your exam is being submitted automatically with the answers you gave.</div>`;
+      $("msg").innerHTML = `<div class="alert error">${L(`<b>You left the exam ${MAX_LEAVES} times.</b> Your exam is being submitted automatically with the answers you gave.`,
+        `<b>${MAX_LEAVES} beses kang umalis sa exam.</b> Awtomatikong isinusumite ang exam mo kasama ang mga sagot na naibigay mo.`)}</div>`;
       window.scrollTo(0, 0);
       submit(true);
     }
@@ -320,11 +360,12 @@
       if (submitting) return;
       const unanswered = total() - Object.keys(state.answers).length;
       if (!auto) {
-        const warn = unanswered ? `You still have ${unanswered} unanswered question(s).\n\n` : "";
-        if (!confirm(warn + "Submit your exam now? You cannot change your answers after this.")) return;
+        const warn = unanswered ? L(`You still have ${unanswered} unanswered question(s).\n\n`, `May ${unanswered} tanong ka pang hindi nasasagutan.\n\n`) : "";
+        if (!confirm(warn + L("Submit your exam now? You cannot change your answers after this.",
+          "Isumite na ang exam mo? Hindi mo na mababago ang mga sagot mo pagkatapos nito."))) return;
       }
       submitting = true;
-      $("submitBtn").disabled = true; $("submitBtn").textContent = "Submitting… please wait";
+      $("submitBtn").disabled = true; $("submitBtn").textContent = L("Submitting… please wait", "Isinusumite… sandali lang");
       try {
         // Graded on the server against the answer key in the Google Sheet; only the score comes back (e.g. 45/60).
         const res = await api("examSubmit", {
@@ -337,7 +378,7 @@
         // Our first try was saved but its reply got lost, so the automatic retry found it "already done" → that's a success.
         if (err.code === "already_done" && err.afterRetry) { finish(null); return; }
         submitting = false;
-        $("submitBtn").disabled = false; $("submitBtn").innerHTML = `${icon("send")} Submit Exam`;
+        $("submitBtn").disabled = false; $("submitBtn").innerHTML = `${icon("send")} ${L("Submit Exam", "Isumite ang Exam")}`;
         if (state.forced) $("submitBtn").onclick = (ev) => { ev.preventDefault(); submit(true); }; // forced: retry without the confirm
         let msg = "Could not submit — " + esc(errorText(err)) + " Press Submit again. Your answers are still saved on this device.";
         if (err.code === "already_done") msg = `An exam has already been submitted for "${esc(state.person.fullName)}". Please see the proctor.`;
