@@ -413,10 +413,14 @@
     }
 
     // ---------- boot (kept last: everything above must be defined before it runs) ----------
-    // Proctor tool for shared devices: open exam.html?reset to clear this device for the next examinee.
-    if (new URLSearchParams(location.search).has("reset")) {
-      if (confirm("Clear this device so the next person can take the exam?")) {
-        [STATE_KEY, "examState", DONE_KEY, "registrant"].forEach(k => localStorage.removeItem(k));
+    // Proctor tools: exam.html?reset clears this device for the next examinee (exam + saved name/ID);
+    // exam.html?reopen clears only the exam on this device and keeps the saved name/ID (same person retakes it).
+    const bootQs = new URLSearchParams(location.search);
+    if (bootQs.has("reset") || bootQs.has("reopen")) {
+      const keepName = !bootQs.has("reset");
+      if (confirm(keepName ? "Clear the submitted exam on this device so the same person can take it again? (Name and ID are kept.)"
+                           : "Clear this device so the next person can take the exam?")) {
+        [STATE_KEY, "examState", DONE_KEY].concat(keepName ? [] : ["registrant"]).forEach(k => localStorage.removeItem(k));
       }
       location.replace(location.pathname);
     }
