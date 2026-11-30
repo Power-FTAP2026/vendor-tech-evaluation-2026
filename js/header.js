@@ -67,7 +67,7 @@ if (DEMO_SITE) import("./guide.js");
 
 // Maintenance notice (real website only): white see-through cover + message until MAINTENANCE.until, then gone by itself.
 (function maintenance() {
-  if (DEMO_SITE || !MAINTENANCE?.until) return;
+  if (DEMO_SITE || !MAINTENANCE?.until || (MAINTENANCE.openPages || []).includes(page)) return; // these pages stay open
   const until = Date.parse(MAINTENANCE.until);
   if (!(until > Date.now())) return;
   try {
