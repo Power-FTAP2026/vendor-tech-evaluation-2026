@@ -22,7 +22,7 @@ export const FEEDBACK_URL = "https://script.google.com/macros/s/AKfycbwdA8oNo0v8
 // PAGES OPENING LATER (real website only): these pages show a "opens at …" cover until the given moment (Philippine
 // time), then open by themselves. Staff can still open them with ?staff at the end of the address.
 export const OPENS_AT = { until: "2026-11-28T08:00:00+08:00", pages: ["register", "exam"], label: "8:00 AM, Saturday, November 28" };
-export const MAINTENANCE = { until: "", backBy: "" }; // off. To show it again: { until: "2026-11-30T03:00:00+08:00", backBy: "3:00 AM" }
+export const MAINTENANCE = { until: "2026-12-01T08:00:00+08:00", backBy: "8:00 AM, Tuesday, December 1" }; // off: { until: "", backBy: "" }
 
 // LIVE MONITORING, daily progress: how many people registered on each FINISHED evaluation day, in order.
 // The live list comes in registration order (top to bottom of the Registration tab), so the first 38 are Day 1, and so on.
@@ -30,6 +30,7 @@ export const MAINTENANCE = { until: "", backBy: "" }; // off. To show it again: 
 export const REG_DAY_COUNTS = [
   ["2026-11-27", 38], // Mindanao Day 1
   ["2026-11-28", 25], // Mindanao Day 2
+  ["2026-11-30", 18], // Visayas Day 1
 ];
 export const LINKS = {
   sheet: "https://docs.google.com/spreadsheets/d/1EZZeUC1hAoFhFl8BjAgx6lt3n1vE-Ujz34KnoPbahp4/edit",
