@@ -165,9 +165,35 @@
       .forEach(([label, page], i) => {
         const url = base + page;
         $("qrGrid").insertAdjacentHTML("beforeend",
-          `<div class="qr-card card"><h3>${label}</h3><div class="qr" id="qr${i}"></div><p class="url"><a href="${url}" target="_blank">${url}</a></p></div>`);
+          `<div class="qr-card card"><h3>${label}</h3><div class="qr" id="qr${i}"></div><p class="url"><a href="${url}" target="_blank">${url}</a></p>
+           <button type="button" class="secondary qr-dl no-print" id="qrDl${i}">${icon("download", 16)} Download PNG</button></div>`);
         new QRCode($("qr" + i), { text: url, width: 220, height: 220, correctLevel: QRCode.CorrectLevel.M });
+        $("qrDl" + i).onclick = () => downloadQr(label, url);
       });
+
+    // One QR code as a PNG file: title on top, large QR code, address below (white background, ready to print/post).
+    function downloadQr(label, url) {
+      const size = 900, pad = 110, top = 150, W = size + pad * 2;
+      const tmp = document.createElement("div");
+      new QRCode(tmp, { text: url, width: size, height: size, correctLevel: QRCode.CorrectLevel.M });
+      const qr = tmp.querySelector("canvas");
+      const c = document.createElement("canvas"), g = c.getContext("2d");
+      g.font = "26px system-ui, sans-serif";
+      const lines = [], words = url.split(/(?<=\/)/); let line = "";
+      words.forEach(w => { if (g.measureText(line + w).width > size && line) { lines.push(line); line = w; } else line += w; });
+      lines.push(line);
+      c.width = W; c.height = top + size + 40 + lines.length * 36 + pad;
+      g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
+      g.fillStyle = "#b71c2e"; g.textAlign = "center"; g.textBaseline = "middle";
+      g.font = "bold 52px system-ui, sans-serif"; g.fillText(label, W / 2, top / 2 + 10, W - pad);
+      g.imageSmoothingEnabled = false; g.drawImage(qr, pad, top, size, size);
+      g.fillStyle = "#444"; g.font = "26px system-ui, sans-serif";
+      lines.forEach((l, k) => g.fillText(l, W / 2, top + size + 40 + k * 36));
+      const a = document.createElement("a");
+      a.download = "QR-" + label.replace(/\s*\(.*\)/, "").replace(/\s+/g, "-") + ".png";
+      a.href = c.toDataURL("image/png");
+      document.body.appendChild(a); a.click(); a.remove();
+    }
   </script>
 </body>
 </html>
