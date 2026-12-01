@@ -196,6 +196,16 @@ const actions = {
     save("alerts", alerts);
     return { reported: true };
   },
+  async examAlerts(d) { // Admin page list (demo: score so far isn't graded here)
+    checkPin(d.pin);
+    const theo = load("theo", {});
+    const alerts = Object.entries(load("alerts", {})).map(([uid, a]) => {
+      const p = regs().find(x => x.uid === uid) || {};
+      return { first: a.at, last: a.at, id: uid, name: p.surname ? fullName(p) : uid, company: p.company || "", leaves: a.leaves, answered: a.answered,
+        score: 0, total: 60, set: a.set, status: theo[uid]?.status || "ongoing" };
+    }).sort((a, b) => (b.last > a.last ? 1 : -1));
+    return { alerts };
+  },
 
   async setSession(d) { // Admin: P = AM Practical, T = AM Theoretical, auto = registration order
     if (LIVE_REVIEW) await live("checkPin", { pin: d.pin, review: true }); else checkPin(d.pin);

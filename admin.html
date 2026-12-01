@@ -37,6 +37,23 @@
       </div>
     </section>
 
+    <section class="card no-print" id="alertCard">
+      <div class="title-row"><span class="title-icon"><i data-icon="alert" data-size="22"></i></span>
+        <div><h2>Exam Alerts</h2><p class="lead">Technicians who left the Theoretical exam page 3 times or more, with their score so far.
+          Their exam is not submitted automatically. Needs the evaluator PIN.</p></div></div>
+      <form id="alertLogin" class="row" style="align-items:flex-end;gap:10px" novalidate>
+        <div style="flex:1 1 220px"><label for="alertPin">Evaluator PIN</label>
+          <input id="alertPin" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" /></div>
+        <button type="submit" id="alertShow"><i data-icon="eye" data-size="16"></i> Show alerts</button>
+      </form>
+      <div id="alertBar" class="row hidden" style="justify-content:space-between">
+        <span class="muted" id="alertUpdated"></span>
+        <span><button type="button" class="secondary small" id="alertRefresh"><i data-icon="refresh" data-size="14"></i> Refresh</button>
+          <button type="button" class="secondary small" id="alertHide"><i data-icon="lock" data-size="14"></i> Lock</button></span>
+      </div>
+      <div id="alertList" style="margin-top:12px"></div>
+    </section>
+
     <section class="card no-print" id="sessCard">
       <div class="title-row"><span class="title-icon"><i data-icon="calendar" data-size="22"></i></span>
         <div><h2>Change AM / PM session</h2><p class="lead">Move a registered participant to the other schedule. Needs the evaluator PIN.</p></div></div>
@@ -151,6 +168,44 @@
         $("sessMsg").innerHTML = `<div class="alert error">${esc(errorText(err))}</div>`;
       } finally { $("sessSave").disabled = false; }
     });
+    // ---------- Exam Alerts (left the Theoretical exam 3+ times) ----------
+    // The PIN is kept for this browser tab only, so the list can refresh itself every 30 seconds.
+    let alertPin = sessionStorage.getItem("adminAlertPin") || "", alertTimer = null;
+    const when = (iso) => { const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleString("en-PH", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); };
+    async function loadAlerts() {
+      if (!alertPin) return;
+      try {
+        const { alerts } = await api("examAlerts", { pin: alertPin });
+        $("alertLogin").classList.add("hidden"); $("alertBar").classList.remove("hidden");
+        $("alertUpdated").textContent = `${alerts.length} alert(s) · updated ${new Date().toLocaleTimeString("en-PH", { hour: "numeric", minute: "2-digit", second: "2-digit" })} · refreshes every 30 s`;
+        $("alertList").innerHTML = alerts.length ? `<div class="table-wrap"><table>
+          <tr><th>Technician</th><th>Times left</th><th>Answered</th><th>Score so far</th><th>Exam now</th><th>Last left</th></tr>` +
+          alerts.map(a => `<tr><td><b>${esc(a.name)}</b><br><span class="muted">${esc(a.company)} · ${esc(a.id)} · Set ${esc(a.set)}</span></td>
+            <td><b style="color:var(--crimson)">${a.leaves}×</b></td>
+            <td>${a.answered} / ${a.total}</td>
+            <td><b>${a.score} / ${a.total}</b> <span class="muted">(${a.total ? Math.round(a.score / a.total * 100) : 0}%)</span></td>
+            <td>${/done/i.test(a.status) ? '<span class="pill done">Submitted</span>' : a.status ? '<span class="pill ongoing">Still taking</span>' : '<span class="muted">—</span>'}</td>
+            <td>${esc(when(a.last))}</td></tr>`).join("") + "</table></div>"
+          : `<p class="muted">No alerts. Nobody has left the exam page 3 times.</p>`;
+        clearTimeout(alertTimer); alertTimer = setTimeout(() => { if (!document.hidden) loadAlerts(); else alertTimer = setTimeout(loadAlerts, 30000); }, 30000);
+      } catch (err) {
+        if (err.code === "bad_pin") { alertPin = ""; sessionStorage.removeItem("adminAlertPin"); lockAlerts(); }
+        $("alertList").innerHTML = `<div class="alert error">${esc(errorText(err))}</div>`;
+      }
+    }
+    function lockAlerts() {
+      clearTimeout(alertTimer); $("alertBar").classList.add("hidden"); $("alertLogin").classList.remove("hidden"); $("alertList").innerHTML = ""; $("alertPin").value = "";
+    }
+    $("alertLogin").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!$("alertPin").value) { $("alertPin").focus(); return; }
+      alertPin = $("alertPin").value; sessionStorage.setItem("adminAlertPin", alertPin);
+      $("alertShow").disabled = true; $("alertList").innerHTML = `<p class="muted">Loading…</p>`;
+      await loadAlerts(); $("alertShow").disabled = false;
+    });
+    $("alertRefresh").onclick = loadAlerts;
+    $("alertHide").onclick = () => { alertPin = ""; sessionStorage.removeItem("adminAlertPin"); lockAlerts(); };
+    if (alertPin) loadAlerts();
     hydrateIcons();
 
     // ---------- QR codes ----------
