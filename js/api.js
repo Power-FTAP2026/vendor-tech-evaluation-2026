@@ -13,6 +13,18 @@ if (DEMO_SITE && typeof Storage !== "undefined" && !Storage.prototype.__demoSite
   proto.__demoSite = true;
 }
 
+// DEMO website only: open any demo page with ?clear at the end of the address to wipe ALL demo data in this browser
+// (registrations, exams, practice scores, alerts) and start fresh. The real website ignores ?clear.
+if (DEMO_SITE && typeof location !== "undefined" && new URLSearchParams(location.search).has("clear")) {
+  try {
+    for (const store of [localStorage, sessionStorage]) {
+      Object.keys(store).filter(k => k.startsWith("demosite:")).forEach(k => Storage.prototype.removeItem.call(store, k.slice(9)));
+    }
+    sessionStorage.setItem("demoJustCleared", "1");
+  } catch { /* storage blocked — nothing to clear */ }
+  location.replace(location.pathname);
+}
+
 const local = typeof location !== "undefined" && /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 
 // Practice switch (this computer only): add ?demo=1 to any page address to use DEMO mode (nothing is sent to the
@@ -87,11 +99,13 @@ export function showDemoBanner(el) {
       <a href="?demo=1">Switch to demo mode</a> for practice.</div>`;
     return;
   }
-  el.innerHTML = DEMO_SITE
+  let cleared = false;
+  try { cleared = DEMO_SITE && sessionStorage.getItem("demoJustCleared") === "1"; if (cleared) sessionStorage.removeItem("demoJustCleared"); } catch { /* ignore */ }
+  el.innerHTML = (cleared ? `<div class="alert ok"><b>Demo data cleared.</b> You can register and take the exam again from the start.</div>` : "") + (DEMO_SITE
     ? `<div class="alert info"><b>DEMO website:</b> practice freely — nothing here is saved to the real evaluation. The Theoretical exam uses
         sample questions and the Practical stations use sample scenarios (demo PIN <b>2468</b>). <a href="#" id="demoClear">Start over</a></div>`
     : `<div class="alert info"><b>Demo mode:</b> data is saved only in this browser — nothing goes to the
-        Google Sheet. <a href="#" id="demoClear">Clear demo data</a>${hasUrl ? ` · <a href="?demo=0">Switch to LIVE</a>` : ""}</div>`;
+        Google Sheet. <a href="#" id="demoClear">Clear demo data</a>${hasUrl ? ` · <a href="?demo=0">Switch to LIVE</a>` : ""}</div>`);
   el.querySelector("#demoClear").onclick = (e) => {
     e.preventDefault();
     if (!confirm("Delete all demo data (registrations, exams, scores) in this browser?")) return;
