@@ -379,18 +379,26 @@ body.tv #peopleWrap th { position: sticky; top: 0; z-index: 1; }
 .examBar-row { display: flex; justify-content: space-between; align-items: center; gap: 6px 14px; flex-wrap: wrap; max-width: 880px; margin: 0 auto; }
 .examBar-row #progress { font-family: var(--head); font-size: 1.05rem; }
 .examBar-row #parts { font-weight: 500; font-size: .8rem; }
+/* English / Filipino switch: always the TOP-RIGHT item of the exam bar (after the timer on wide screens,
+   first line on the right on phones) */
+.examBar-row #progress { order: 1; }
+.examBar-row #parts { order: 2; }
+.examBar-row #timer { order: 3; }
+.examBar-row .lang-toggle { order: 4; }
 @media (max-width: 560px) {
   .examBar-row #timer { order: 2; }
   .examBar-row #parts { order: 3; width: 100%; font-size: .76rem; margin-top: -2px; }
-  .examBar-row #parts:has(+ .lang-toggle:not(.hidden)) { width: auto; flex: 1 1 auto; } /* parts + language switch share the 2nd line */
-  .examBar-row .lang-toggle { order: 4; }
+  /* with the switch: line 1 = answered + switch (top right), line 2 = parts + timer */
+  .examBar-row:has(.lang-toggle:not(.hidden)) .lang-toggle { order: 2; }
+  .examBar-row:has(.lang-toggle:not(.hidden)) #parts { order: 3; width: auto; flex: 1 1 auto; margin-top: 0; }
+  .examBar-row:has(.lang-toggle:not(.hidden)) #timer { order: 4; }
 }
-/* English / Filipino switch on the exam */
-.lang-toggle { display: inline-flex; padding: 2px; gap: 2px; border-radius: var(--r-pill); background: var(--surface-2); border: 1px solid var(--line); }
+.lang-toggle { display: inline-flex; align-items: center; padding: 3px; gap: 2px; border-radius: var(--r-pill); background: #fff;
+  border: 2px solid var(--crimson); box-shadow: 0 2px 8px rgba(183, 28, 46, .18); }
 .lang-toggle.hidden { display: none; }
-.lang-toggle button { min-height: 30px; padding: 3px 13px; font-size: .8rem; font-weight: 600; border: 0; box-shadow: none;
-  border-radius: var(--r-pill); background: transparent; color: var(--muted); }
-.lang-toggle button:hover { background: #fff; color: var(--crimson); }
+.lang-toggle button { min-height: 34px; padding: 4px 15px; font-size: .88rem; font-weight: 700; border: 0; box-shadow: none;
+  border-radius: var(--r-pill); background: transparent; color: var(--crimson); }
+.lang-toggle button:hover { background: var(--light, #fbeceb); color: var(--crimson); }
 .lang-toggle button[aria-pressed="true"] { background: var(--crimson); color: #fff; }
 .examBar .timer { display: inline-flex; align-items: center; gap: 6px; font-family: var(--head); font-size: 1.15rem; font-variant-numeric: tabular-nums;
   padding: 3px 12px; border-radius: var(--r-pill); background: var(--surface-2); border: 1px solid var(--line); }
