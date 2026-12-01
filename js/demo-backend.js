@@ -106,14 +106,34 @@ async function bank() {
       ["Which sign means \"stop\" in traffic?", ["Red light", "Green light", "Yellow line", "Blue sign"]],
       ["Which of these is used to tighten a bolt?", ["Wrench", "Ruler", "Pencil", "Tape measure"]],
     ];
+    // Filipino version of each sample (same order of choices); technical words stay in English like the real exam
+    const SAMPLES_FIL = [
+      ["Ilang araw ang mayroon sa isang linggo?",["7","5","10","12"]],
+      ["Anong kulay ang makukuha mo kapag pinaghalo ang asul at dilaw?",["Berde","Pula","Lila","Kahel"]],
+      ["Ilang minuto ang mayroon sa isang oras?",["60","30","100","90"]],
+      ["Ano ang dapat mong gawin bago magsimula ng anumang trabaho sa site?",["Siguraduhing ligtas at sundin ang procedure","Magsimula agad","Laktawan ang paperwork","Ipagawa sa iba"]],
+      ["Alin sa mga ito ang unit ng haba?",["Metro","Kilo","Litro","Segundo"]],
+      ["Ano ang 12 + 8?",["20","18","22","24"]],
+      ["Aling gamit ang nagpoprotekta sa iyong mga mata?",["Safety glasses","Gloves","Ear plugs","Safety shoes"]],
+      ["Ilan ang gilid ng isang tatsulok?",["3","4","5","6"]],
+      ["Anong araw ang kasunod ng Lunes?",["Martes","Linggo","Biyernes","Miyerkules"]],
+      ["Ano ang ginagawa mo kapag natapos mo ang isang gawain?",["Maglinis at i-report ito","Iwan ang mga tools sa site","Umalis nang hindi nagsasabi kaninuman","Itapon ang checklist"]],
+      ["Ano ang 5 × 4?",["20","9","25","15"]],
+      ["Alin sa mga ito ang prutas?",["Mangga","Karot","Patatas","Sibuyas"]],
+      ["Ilang oras ang mayroon sa isang araw?",["24","12","36","48"]],
+      ["Aling senyas ang nangangahulugang \"huminto\" sa trapiko?",["Pulang ilaw","Berdeng ilaw","Dilaw na linya","Asul na karatula"]],
+      ["Alin sa mga ito ang ginagamit para higpitan ang bolt?",["Wrench","Ruler","Lapis","Tape measure"]],
+    ];
     const cats = ["Sample category 1", "Sample category 2", "Sample category 3", "Sample category 4", "Sample category 5"];
     const questions = {}, DEMO_ANSWERS = {};
     for (let no = 1; no <= 210; no++) {
       const [q, ch] = SAMPLES[(no - 1) % SAMPLES.length];
+      const [fq, fch] = SAMPLES_FIL[(no - 1) % SAMPLES_FIL.length];
       const order = [0, 1, 2, 3].sort((x, y) => ((no * 7 + x * 13) % 4) - ((no * 7 + y * 13) % 4)); // mix the right answer's position
       const choices = order.map(k => ch[k]);
       questions[no] = { no, category: no > 200 ? "Sample legal questions" : cats[no % cats.length],
-        q: `Sample question ${no}: ${q}`, choices };
+        q: `Sample question ${no}: ${q}`, choices,
+        fil: { q: `Halimbawang tanong ${no}: ${fq}`, choices: order.map(k => fch[k]) } };
       DEMO_ANSWERS[no] = "ABCD"[order.indexOf(0)];
     }
     const ph = (n, start) => Array.from({ length: n }, (_, i) => start + i);
