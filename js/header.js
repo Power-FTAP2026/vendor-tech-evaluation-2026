@@ -15,9 +15,9 @@ const links = [
   ["admin", "admin.html", "Admin", "settings"],
 ];
 // Participants' pages (register/exam/feedback) only show the brand, so nobody wanders off mid-exam.
-// Live Monitoring (management view) is a one-way door: no menu and no link back out, on the demo too.
-const showNav = !["register", "exam", "feedback", "monitor"].includes(page);
-const logoLink = page !== "monitor" && (showNav || DEMO_SITE);
+// Live Monitoring (management view) and Practical (evaluators) are one-way doors: no menu and no link back out.
+const showNav = !["register", "exam", "feedback", "monitor", "practical"].includes(page);
+const logoLink = !["monitor", "practical"].includes(page) && (showNav || DEMO_SITE);
 el.innerHTML = `
   <div class="inner">
     <a class="brand" href="${logoLink ? "index.html" : "#"}" ${logoLink ? 'title="Back to Dashboard"' : 'onclick="return false" tabindex="-1" style="cursor:default"'}>

@@ -25,19 +25,19 @@
     <!-- Login -->
     <form id="login" class="card hidden">
       <div class="title-row"><span class="title-icon"><i data-icon="wrench" data-size="22"></i></span>
-        <div><h2>Evaluator Login</h2><p class="lead">Choose your event and name, then enter the evaluator PIN.</p></div></div>
+        <div><h2>Evaluator Login</h2><p class="lead">Choose your event and name, then enter your own PIN.</p></div></div>
       <label for="event"><i data-icon="calendar" data-size="15"></i> Event</label>
       <select id="event" required></select>
       <label for="evaluator"><i data-icon="user" data-size="15"></i> Your Name</label>
       <select id="evaluator" required></select>
       <!-- hidden username so browsers/password managers handle the PIN field properly -->
       <input type="text" name="username" autocomplete="username" class="hidden" tabindex="-1" aria-hidden="true" />
-      <label for="pin"><i data-icon="lock" data-size="15"></i> Evaluator PIN</label>
+      <label for="pin"><i data-icon="lock" data-size="15"></i> Your PIN</label>
       <div class="pin-wrap">
         <input id="pin" type="password" required autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" />
         <button type="button" class="pin-toggle" id="pinToggle" aria-label="Show PIN" aria-pressed="false"><i data-icon="eye" data-size="16"></i> Show</button>
       </div>
-      <p class="muted" style="margin:6px 0 0" id="pinHint">The PIN is case-sensitive.</p>
+      <p class="muted" style="margin:6px 0 0" id="pinHint">Use your own PIN. It opens only your station.</p>
       <button class="block" type="submit" id="loginBtn">Continue <i data-icon="arrowRight"></i></button>
     </form>
 
@@ -122,9 +122,13 @@
     const QUICK_MAX = 10; // scenarios with a max of 10 or less get tap buttons; bigger ones get a number box
     let evaluator = sessionStorage.getItem("evaluator");
     let pin = sessionStorage.getItem("evaluatorPin");
-    let stations = [], people = [], current = null, selected = null, liveSentFor = null;
+    let stations = [], stationNames = [], people = [], current = null, selected = null, liveSentFor = null;
 
     let myStation = sessionStorage.getItem("evaluatorStation") || "";
+
+    // ---------- this page can't be left: no menu, logo isn't a link, and Back stays here ----------
+    history.pushState({ practical: true }, "", location.href);
+    addEventListener("popstate", () => history.pushState({ practical: true }, "", location.href));
 
     // Event → its evaluators ("Name — Station"); today's event is pre-selected.
     $("event").innerHTML = EVENTS.map(ev => `<option value="${ev.id}">${esc(ev.name)} (${esc(fmtDays(ev.days))})</option>`).join("");
@@ -160,7 +164,11 @@
 
     // ---------- data from the Google Sheet ----------
     async function loadConfig() {
-      try { stations = (await api("practicalConfig", { pin })).stations; } // the scenario list needs the evaluator PIN
+      try { // the scenario list needs the evaluator PIN (personal PIN → only their own station comes back)
+        const res = await api("practicalConfig", { pin, evaluator });
+        stations = res.stations; stationNames = res.stationNames || stations.map(s => s.name);
+        if (res.station) { myStation = res.station; sessionStorage.setItem("evaluatorStation", myStation); }
+      }
       catch (e) { flash("error", "Could not load the stations: " + esc(errorText(e))); }
     }
     async function loadPeople() {
@@ -194,8 +202,8 @@
       if (!who || $("evaluator").value === "") return;
       $("loginBtn").disabled = true;
       try {
-        await api("checkPin", { pin: $("pin").value });   // checked by the server
-        evaluator = who.name; pin = $("pin").value; myStation = who.station;
+        const chk = await api("checkPin", { pin: $("pin").value, evaluator: who.name }); // checked by the server (personal PIN per evaluator)
+        evaluator = who.name; pin = $("pin").value; myStation = chk.station || who.station; // the server's station wins
         sessionStorage.setItem("evaluator", evaluator); sessionStorage.setItem("evaluatorPin", pin);
         sessionStorage.setItem("evaluatorStation", myStation); sessionStorage.setItem("evaluatorEvent", ev.name);
         $("msg").innerHTML = ""; $("pin").value = ""; setPinVisible(false);
@@ -248,7 +256,7 @@
             const alike = lookAlikes(p).length;
             return `<button type="button" class="tech-hit ${done ? "locked" : ""}" data-id="${esc(p.id)}" ${done ? "disabled" : ""}>
               <span><b>${esc(fullName(p))}</b><span class="muted"> · ${esc(p.company)} · ${esc(p.role)}</span>${alike ? ` <span class="similar-tag">similar name</span>` : ""}</span>
-              <span class="${done ? "hit-done" : "muted"}">${done ? `${icon("lock", 14)} Submitted` : `${(p.stations || []).length}/${stations.length} stations`}</span></button>`;
+              <span class="${done ? "hit-done" : "muted"}">${done ? `${icon("lock", 14)} Submitted` : `${(p.stations || []).length}/${stationNames.length} stations`}</span></button>`;
           }).join("")
         : `<p class="muted">No registered technician matches “${esc($("techSearch").value)}”.</p>`;
     }
@@ -380,8 +388,8 @@
       $("pickedMeta").textContent = `${selected.company} · ${selected.role} · ${selected.region}`;
       // which stations this technician has already completed
       const done = selected.stations || [];
-      $("checklist").innerHTML = `<span class="muted">Stations:</span> ` + stations.map(s =>
-        `<span class="chk ${done.includes(s.name) ? "is-done" : ""} ${s.name === current?.name ? "is-current" : ""}">${done.includes(s.name) ? "✓" : "○"} ${esc(s.name)}</span>`).join("");
+      $("checklist").innerHTML = `<span class="muted">Stations:</span> ` + stationNames.map(n =>
+        `<span class="chk ${done.includes(n) ? "is-done" : ""} ${n === current?.name ? "is-current" : ""}">${done.includes(n) ? "✓" : "○"} ${esc(n)}</span>`).join("");
       const locked = done.includes(current?.name);
       $("personNote").innerHTML = locked
         ? `<div class="alert error">This technician's scores for this station were already submitted and can't be changed.
@@ -405,7 +413,7 @@
       return `<div class="score-pills" role="radiogroup" aria-label="${esc(s.name)} score">` +
         Array.from({ length: s.max + 1 }, (_, k) => pill(k)).join("") + `</div>`;
     }
-    const stationLabel = (st) => `Station ${stations.indexOf(st) + 1} · ${st.name}`;
+    const stationLabel = (st) => `Station ${stationNames.indexOf(st.name) + 1} · ${st.name}`;
     const ruleText = (s) => s.passFail ? `${s.max} or 0 only` : `0 to ${s.max}`;
     function scoreOf(i) {
       const r = $("scenarios").querySelector(`input[name="sc${i}"]:checked`);
@@ -447,7 +455,7 @@
       updateTotal();
       if (!selected || liveSentFor === selected.id) return;
       liveSentFor = selected.id;
-      api("practicalLive", { pin, id: selected.id }).catch(() => { liveSentFor = null; });
+      api("practicalLive", { pin, evaluator, id: selected.id }).catch(() => { liveSentFor = null; });
     }
     $("scenarios").addEventListener("input", onScore);
     $("scenarios").addEventListener("change", onScore);
