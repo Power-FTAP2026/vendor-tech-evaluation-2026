@@ -132,7 +132,8 @@ export const EVENTS = [
     setup: "2026-12-01", days: ["2026-12-02", "2026-12-03"],
     proctor: "Clarence Del Carmen", seminar: ["Frederick Bunque", "Gene Andrei Napolis"],
     evaluators: [
-      { name: "Louie Ghil Rebodos", station: "AC" },
+      { name: "CJ Del Carmen", station: "AC" },
+      { name: "Hazel Masangcay", station: "AC" },
       { name: "Jason Juguilon", station: "ACU" },
       { name: "Jeffrey Cauilan", station: "DG" },
       { name: "Aldrin Aquino", station: "RS + Battery System" },
