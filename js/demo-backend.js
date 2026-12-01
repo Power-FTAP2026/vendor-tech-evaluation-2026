@@ -188,6 +188,15 @@ const actions = {
     return { submitted: true, score, total: nos.length };
   },
 
+  async examLeaveAlert(d) { // left the exam page 3+ times → the real server emails the admin; here it's only kept in this browser
+    const p = person(d.id);
+    if (!(Number(d.leaves) >= 3)) fail("bad_request", "Not enough leaves to report.");
+    const alerts = load("alerts", {});
+    alerts[p.uid] = { leaves: Number(d.leaves), answered: Object.keys(d.answers || {}).length, set: d.set, at: new Date().toISOString() };
+    save("alerts", alerts);
+    return { reported: true };
+  },
+
   async setSession(d) { // Admin: P = AM Practical, T = AM Theoretical, auto = registration order
     if (LIVE_REVIEW) await live("checkPin", { pin: d.pin, review: true }); else checkPin(d.pin);
     if (!["P", "T", "auto"].includes(d.session)) fail("bad_session", "Choose AM Practical or AM Theoretical.");
