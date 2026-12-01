@@ -43,7 +43,7 @@ const GUIDES = {
       ["#instructions", "Instructions", "Read these before starting."],
       ["#surname", "Your name", "Choose the company and type the name exactly as registered. The app checks that the person is registered."],
       ["#agree", "Privacy notice", "Check the box to accept the data privacy notice."],
-      ["#startBtn", "Start exam", "Starts the exam and the 60-minute timer. On the demo website this button is turned off: the real questions are never shown here."],
+      ["#startBtn", "Start exam", "Starts the exam and the 60-minute timer. On the demo website it starts a practice exam with sample questions; the real questions are never shown here."],
     ],
   }],
   practical: [
@@ -51,7 +51,7 @@ const GUIDES = {
       [null, "Practical evaluation", "This page is for evaluators only."],
       ["#event", "Event", "Choose the event (location and dates)."],
       ["#evaluator", "Your name", "Choose your name. Your station is shown next to it, and you will only see that station."],
-      ["#pin", "Evaluator PIN", "Enter your evaluator PIN. The eye button shows or hides it. On the demo website, use the demo PIN: it lets you review your station's real scenarios; scores are not saved."],
+      ["#pin", "Evaluator PIN", "Enter your evaluator PIN. The eye button shows or hides it. On the demo website, use the demo PIN 2468: stations show sample scenarios only, and scores are not saved."],
       ["#loginBtn", "Continue", "Tap to open your station."],
     ] },
     { key: "station", when: "#pickerBox", steps: [

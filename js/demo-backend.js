@@ -8,7 +8,7 @@ import { DEMO_SITE, SCRIPT_URL } from "./config.js";
 // REAL scenarios of their own station, fetched read-only from the Google backend (which only gives them out with that PIN;
 // the demo PIN can never save scores). Nothing is
 // ever written to Google from the demo: registrations, exams and practice scores stay in this browser.
-const LIVE_REVIEW = DEMO_SITE && /^https:\/\/script\.google\.com\//.test(SCRIPT_URL);
+const LIVE_REVIEW = false; // the demo website uses SAMPLE scenarios only and never calls Google (kept off on purpose)
 async function live(action, data) { // read-only calls only: checkPin, practicalConfig
   let last;
   for (let a = 0; a < 4; a++) {
@@ -25,7 +25,7 @@ async function live(action, data) { // read-only calls only: checkPin, practical
 }
 const LIVE_STATIONS_KEY = "demoLiveStations"; // this session only (sessionStorage)
 // Same rule as the server: Practical-first people ("P") may not take the exam in the morning.
-const assertExamAllowed = (p) => { if (DEMO_SITE) fail("demo_exam_off", "Starting the exam is turned off on the demo website."); if (p.group === "P" && currentSession() === "AM") fail("wrong_session", "You are scheduled for the Practical Evaluation this morning. Your Theoretical Exam is in the afternoon session."); };
+const assertExamAllowed = (p) => { if (DEMO_SITE) return; /* demo website: practice exam any time */ if (p.group === "P" && currentSession() === "AM") fail("wrong_session", "You are scheduled for the Practical Evaluation this morning. Your Theoretical Exam is in the afternoon session."); };
 
 const DEMO_PIN = "2468";
 const PREFIX = "VTE26";
@@ -88,18 +88,36 @@ const checkPin = (pin) => { if (String(pin) !== DEMO_PIN) fail("bad_pin", "Incor
 async function bank() {
   try { return await import("./demo-questions.js"); }
   catch {
-    // no local question file → placeholders
-    const ph = (label, n, start) => Array.from({ length: n }, (_, i) => start + i);
-    const questions = {};
-    const cats = ["Generator", "Rectifier", "Battery", "AC Power (ACPDB and SPD)", "Earthing and Lightning Protection", "Safety and Workmanship", "Site Facilities"];
+    // no local question file (always the case on the demo website) → SAMPLE questions, general knowledge only
+    const SAMPLES = [
+      ["How many days are there in a week?", ["7", "5", "10", "12"]],
+      ["Which color do you get by mixing blue and yellow?", ["Green", "Red", "Purple", "Orange"]],
+      ["How many minutes are in one hour?", ["60", "30", "100", "90"]],
+      ["What should you do before starting any work on site?", ["Check that it is safe and follow the procedure", "Start right away", "Skip the paperwork", "Ask someone else to do it"]],
+      ["Which of these is a unit of length?", ["Meter", "Kilogram", "Liter", "Second"]],
+      ["What is 12 + 8?", ["20", "18", "22", "24"]],
+      ["Which item protects your eyes?", ["Safety glasses", "Gloves", "Ear plugs", "Safety shoes"]],
+      ["How many sides does a triangle have?", ["3", "4", "5", "6"]],
+      ["Which day comes after Monday?", ["Tuesday", "Sunday", "Friday", "Wednesday"]],
+      ["What do you do when you finish a task?", ["Clean up and report it", "Leave the tools on site", "Leave without telling anyone", "Throw away the checklist"]],
+      ["What is 5 × 4?", ["20", "9", "25", "15"]],
+      ["Which of these is a fruit?", ["Mango", "Carrot", "Potato", "Onion"]],
+      ["How many hours are in one day?", ["24", "12", "36", "48"]],
+      ["Which sign means \"stop\" in traffic?", ["Red light", "Green light", "Yellow line", "Blue sign"]],
+      ["Which of these is used to tighten a bolt?", ["Wrench", "Ruler", "Pencil", "Tape measure"]],
+    ];
+    const cats = ["Sample category 1", "Sample category 2", "Sample category 3", "Sample category 4", "Sample category 5"];
+    const questions = {}, DEMO_ANSWERS = {};
     for (let no = 1; no <= 210; no++) {
-      const legal = no > 200;
-      questions[no] = { no, category: legal ? "Legal – Compliance Exam" : cats[no % cats.length],
-        q: `Sample question ${no} (demo). The real exam questions are only released on the evaluation day.`,
-        choices: ["Sample answer A", "Sample answer B", "Sample answer C", "Sample answer D"] };
+      const [q, ch] = SAMPLES[(no - 1) % SAMPLES.length];
+      const order = [0, 1, 2, 3].sort((x, y) => ((no * 7 + x * 13) % 4) - ((no * 7 + y * 13) % 4)); // mix the right answer's position
+      const choices = order.map(k => ch[k]);
+      questions[no] = { no, category: no > 200 ? "Sample legal questions" : cats[no % cats.length],
+        q: `Sample question ${no}: ${q}`, choices };
+      DEMO_ANSWERS[no] = "ABCD"[order.indexOf(0)];
     }
-    var DEMO_ANSWERS = Object.fromEntries(Object.keys(questions).map(n => [n, "A"])); // sample key: "A" is always right
-    return { DEMO_SETS: { A: ph("A", 50, 1), B: ph("B", 50, 51), C: ph("C", 50, 101), D: ph("D", 50, 151), STATIC: ph("S", 10, 201) }, DEMO_QUESTIONS: questions, DEMO_ANSWERS };
+    const ph = (n, start) => Array.from({ length: n }, (_, i) => start + i);
+    return { DEMO_SETS: { A: ph(50, 1), B: ph(50, 51), C: ph(50, 101), D: ph(50, 151), STATIC: ph(10, 201) }, DEMO_QUESTIONS: questions, DEMO_ANSWERS };
   }
 }
 

@@ -110,12 +110,9 @@
 
     function initStart() {
       $("startForm").classList.remove("hidden");
-      if (DEMO_SITE) { // demo website: the exam can be viewed but not started
-        $("startBtn").disabled = true;
-        $("startBtn").innerHTML = `${icon("lock")} Start Exam: not available in the demo`;
-        $("startBtn").insertAdjacentHTML("beforebegin", `<div class="alert info" style="margin:16px 0 0">
-          <b>Demo:</b> this is how the exam sign-in looks. Starting the exam is turned off on the demo website. The real exam
-          opens on the evaluation day.</div>`);
+      if (DEMO_SITE && !$("demoExamNote")) { // demo website: practice exam with SAMPLE questions (never the real ones)
+        $("startBtn").insertAdjacentHTML("beforebegin", `<div class="alert info" id="demoExamNote" style="margin:16px 0 0">
+          <b>Demo:</b> practice exam with <b>sample questions only</b>. The real exam questions are never shown here, and nothing is saved to Google.</div>`);
       }
       setStep(1);
       $("instructions").innerHTML = [
@@ -163,16 +160,15 @@
     let scheduleOk = true;
     function checkSchedule() {
       // Practical-first people ("P") can't take the Theoretical exam in the morning — no override.
-      scheduleOk = !(found && currentSession() === "AM" && found.group === "P");
+      scheduleOk = DEMO_SITE || !(found && currentSession() === "AM" && found.group === "P"); // demo: any time
       $("schedWarn").innerHTML = scheduleOk ? "" : `<div class="alert error">
         You are scheduled for the <b>Practical Evaluation this morning</b>. Your Theoretical Exam is in the
         <b>afternoon session</b> — please proceed to the Practical area.</div>`;
-      $("startBtn").disabled = DEMO_SITE || !scheduleOk;
+      $("startBtn").disabled = !scheduleOk;
     }
 
     $("startForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      if (DEMO_SITE) return; // the exam can't be started on the demo website
       $("startBtn").disabled = true; $("startBtn").textContent = "Please wait…";
       try {
         const person = found || await lookup();
@@ -200,7 +196,7 @@
         $("msg").innerHTML = `<div class="alert error">${esc(errorText(err))}</div>`;
         window.scrollTo(0, 0);
       } finally {
-        $("startBtn").disabled = DEMO_SITE || !scheduleOk; $("startBtn").innerHTML = `Start Exam ${icon("arrowRight")}`;
+        $("startBtn").disabled = !scheduleOk; $("startBtn").innerHTML = `Start Exam ${icon("arrowRight")}`;
       }
     });
 
