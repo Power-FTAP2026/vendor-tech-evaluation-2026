@@ -15,7 +15,8 @@ if (DEMO_SITE && typeof Storage !== "undefined" && !Storage.prototype.__demoSite
 
 // DEMO website only: open any demo page with ?clear at the end of the address to wipe ALL demo data in this browser
 // (registrations, exams, practice scores, alerts) and start fresh. The real website ignores ?clear.
-if (DEMO_SITE && typeof location !== "undefined" && new URLSearchParams(location.search).has("clear")) {
+const clearingNow = DEMO_SITE && typeof location !== "undefined" && new URLSearchParams(location.search).has("clear");
+if (clearingNow) {
   try {
     for (const store of [localStorage, sessionStorage]) {
       Object.keys(store).filter(k => k.startsWith("demosite:")).forEach(k => Storage.prototype.removeItem.call(store, k.slice(9)));
@@ -99,6 +100,7 @@ export function showDemoBanner(el) {
       <a href="?demo=1">Switch to demo mode</a> for practice.</div>`;
     return;
   }
+  if (clearingNow) return; // the page reloads in a moment (the message shows after it)
   let cleared = false;
   try { cleared = DEMO_SITE && sessionStorage.getItem("demoJustCleared") === "1"; if (cleared) sessionStorage.removeItem("demoJustCleared"); } catch { /* ignore */ }
   el.innerHTML = (cleared ? `<div class="alert ok"><b>Demo data cleared.</b> You can register and take the exam again from the start.</div>` : "") + (DEMO_SITE
