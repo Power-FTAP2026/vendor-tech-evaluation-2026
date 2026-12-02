@@ -455,14 +455,13 @@
     };
     // In full screen the participant list fills the rest of the screen and scrolls slowly by itself
     // (like the Dashboard's projector mode): down to the end, pause, back to the top, pause, again.
-    // Small screens (e.g. a 1366×768 projector) don't leave room for the list → the whole page scrolls instead.
+    // Only the list ever moves — the rest of the page stays still (on a very short screen the list keeps at least 180 px).
     let scrollTimer = null, scroller = null;
     function fitList() {
       const w = $("peopleWrap");
       if (!document.body.classList.contains("fs")) { w.style.maxHeight = ""; scroller = null; return; }
       const top = w.getBoundingClientRect().top + scrollY, room = innerHeight - top - 26;
-      if (room >= 150) { w.style.maxHeight = room + "px"; w.style.overflowY = "hidden"; scroller = w; }
-      else { w.style.maxHeight = "none"; w.style.overflowY = "visible"; scroller = document.scrollingElement; }
+      w.style.maxHeight = Math.max(180, room) + "px"; w.style.overflowY = "hidden"; scroller = w;
     }
     function setFs(on) {
       document.body.classList.toggle("fs", on);
@@ -473,8 +472,8 @@
         $("fSearch").value = ""; ["fCompany", "fRegion", "fArea", "fRole"].forEach(id => $(id).value = ""); render(); // whole list
         scrollTo(0, 0); w.scrollTop = 0;
         fitList(); requestAnimationFrame(fitList);
-        // pause at the top (longer when the whole page scrolls, so the totals are seen), scroll down, pause at the end, back to top
-        const topPause = () => scroller === w ? 60 : 160;     // 3 s / 8 s
+        // pause at the top, scroll down, pause at the end, back to top
+        const topPause = () => 60;                            // 3 s
         let pause = topPause();
         scrollTimer = setInterval(() => {
           const s = scroller; if (!s) return;
