@@ -23,7 +23,7 @@ export const FEEDBACK_URL = "https://script.google.com/macros/s/AKfycbwdA8oNo0v8
 // time), then open by themselves. Staff can still open them with ?staff at the end of the address.
 export const OPENS_AT = { until: "2026-11-28T08:00:00+08:00", pages: ["register", "exam"], label: "8:00 AM, Saturday, November 28" };
 // openPages: pages that stay open during maintenance (e.g. "monitor" = Live Monitoring).
-export const MAINTENANCE = { until: "2026-12-03T07:00:00+08:00", backBy: "7:00 AM, Thursday, December 3", openPages: ["monitor", "practical"] }; // off: { until: "", backBy: "", openPages: [] }
+export const MAINTENANCE = { until: "2026-12-03T07:00:00+08:00", backBy: "7:00 AM, Thursday, December 3", openPages: ["monitor"] }; // off: { until: "", backBy: "", openPages: [] }
 
 // LIVE MONITORING, daily progress: how many people registered on each FINISHED evaluation day, in order.
 // The live list comes in registration order (top to bottom of the Registration tab), so the first 38 are Day 1, and so on.
