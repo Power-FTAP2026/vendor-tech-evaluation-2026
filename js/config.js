@@ -136,6 +136,7 @@ export const EVENTS = [
       { name: "Hazel Masangcay", station: "AC" },
       { name: "Jason Juguilon", station: "ACU" },
       { name: "Jeffrey Cauilan", station: "DG" },
+      { name: "John Paul Castro", station: "DG" },
       { name: "Aldrin Aquino", station: "RS + Battery System" },
       { name: "Daniel James Clarin", station: "RS + Battery System" },
       { name: "Jose Brigino", station: "RS + Battery System" },
