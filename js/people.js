@@ -76,6 +76,7 @@ export function buildBoard(board, session) {
   const pracGroup = session === "AM" ? "P" : "T";
   // Ongoing = not done yet AND (scheduled this session, OR pending from the morning batch, OR already started early)
   const started = (st) => st === "Ongoing" || st === "Live";
+  const today = localToday(), todayRows = withDays(rows).filter(r => r.day === today);
   const theoSched = rows.filter(r => r.group === theoGroup && r.theo !== "Done").length;
   const pracSched = rows.filter(r => r.group === pracGroup && r.prac !== "Done").length;
   const theoExtra = rows.filter(r => r.group !== theoGroup && r.theo !== "Done" && (session === "PM" || started(r.theo))).length;
@@ -86,9 +87,9 @@ export function buildBoard(board, session) {
     theoOngoing: theoSched + theoExtra, theoSched, theoExtra,
     pracDone: rows.filter(r => r.prac === "Done").length,
     pracOngoing: pracSched + pracExtra, pracSched, pracExtra,
-    // actual schedule (an admin can move people between AM and PM, so it isn't always a 50/50 split)
-    theoAssigned: rows.filter(r => r.group === theoGroup).length,
-    pracAssigned: rows.filter(r => r.group === pracGroup).length,
+    // actual schedule of TODAY's people only (an admin can move people between AM and PM, so it isn't always a 50/50 split)
+    theoAssigned: todayRows.filter(r => r.group === theoGroup).length,
+    pracAssigned: todayRows.filter(r => r.group === pracGroup).length,
   };
   return { rows, kpi };
 }
