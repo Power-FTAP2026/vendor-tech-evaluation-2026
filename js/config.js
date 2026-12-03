@@ -23,7 +23,12 @@ export const FEEDBACK_URL = "https://script.google.com/macros/s/AKfycbwdA8oNo0v8
 // time), then open by themselves. Staff can still open them with ?staff at the end of the address.
 export const OPENS_AT = { until: "2026-11-28T08:00:00+08:00", pages: ["register", "exam"], label: "8:00 AM, Saturday, November 28" };
 // openPages: pages that stay open during maintenance (e.g. "monitor" = Live Monitoring).
-export const MAINTENANCE = { until: "2026-12-03T07:00:00+08:00", backBy: "7:00 AM, Thursday, December 3", openPages: ["monitor"] }; // off: { until: "", backBy: "", openPages: [] }
+// title / message (optional) replace the usual "under maintenance … back by" text.
+export const MAINTENANCE = { // the evaluation is over: everything locked (no end date) except Live Monitoring and Feedback
+  until: "2099-12-31T00:00:00+08:00", backBy: "", openPages: ["monitor", "feedback"],
+  title: "The evaluation has ended",
+  message: "The 2026 Vendor's Technicians Evaluation is complete. Thank you to all participants, evaluators and organizers!",
+}; // off: { until: "", backBy: "", openPages: [] }
 
 // LIVE MONITORING, daily progress: how many people registered on each FINISHED evaluation day, in order.
 // The live list comes in registration order (top to bottom of the Registration tab), so the first 38 are Day 1, and so on.
@@ -34,6 +39,7 @@ export const REG_DAY_COUNTS = [
   ["2026-11-30", 18], // Visayas Day 1
   ["2026-12-01", 15], // Visayas Day 2
   ["2026-12-02", 50], // Luzon Day 1
+  ["2026-12-03", 54], // Luzon Day 2
 ];
 export const LINKS = {
   sheet: "https://docs.google.com/spreadsheets/d/1EZZeUC1hAoFhFl8BjAgx6lt3n1vE-Ujz34KnoPbahp4/edit",

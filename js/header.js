@@ -77,8 +77,8 @@ if (DEMO_SITE) import("./guide.js");
   const cover = document.createElement("div");
   cover.className = "maint-cover"; cover.setAttribute("role", "alertdialog"); cover.setAttribute("aria-modal", "true"); cover.setAttribute("aria-labelledby", "maintTitle");
   cover.innerHTML = `<div class="maint-box"><span class="maint-ic">${icon("settings", 26)}</span>
-    <h2 id="maintTitle">Website under maintenance</h2>
-    <p>We're making improvements for tomorrow's evaluation. The website will be back by <b>${MAINTENANCE.backBy}</b>.</p>
+    <h2 id="maintTitle">${MAINTENANCE.title || "Website under maintenance"}</h2>
+    <p>${MAINTENANCE.message || `We're making improvements for tomorrow's evaluation. The website will be back by <b>${MAINTENANCE.backBy}</b>.`}</p>
     <p class="muted" style="margin-bottom:0">Thank you for your patience.</p></div>`;
   document.body.appendChild(cover);
   document.body.classList.add("maint-on");
