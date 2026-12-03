@@ -79,7 +79,7 @@ if (DEMO_SITE) import("./guide.js");
   cover.innerHTML = `<div class="maint-box"><span class="maint-ic">${icon("settings", 26)}</span>
     <h2 id="maintTitle">${MAINTENANCE.title || "Website under maintenance"}</h2>
     <p>${MAINTENANCE.message || `We're making improvements for tomorrow's evaluation. The website will be back by <b>${MAINTENANCE.backBy}</b>.`}</p>
-    <p class="muted" style="margin-bottom:0">Thank you for your patience.</p></div>`;
+    ${MAINTENANCE.message ? "" : `<p class="muted" style="margin-bottom:0">Thank you for your patience.</p>`}</div>`;
   document.body.appendChild(cover);
   document.body.classList.add("maint-on");
   setTimeout(() => location.reload(), Math.min(until - Date.now() + 2000, 2147483000)); // reopen by itself at the end time
